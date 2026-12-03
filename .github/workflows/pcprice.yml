@@ -71,7 +71,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data output/pc_price_latest.xlsx output/pckoubou_pc_latest.xlsx
+          git add data output/pc_price_latest.xlsx output/pckoubou_pc_latest.xlsx output/model_master.xlsx
           if git diff --cached --quiet; then
             echo "変更なし"
           else

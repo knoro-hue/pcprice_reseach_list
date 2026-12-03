@@ -29,7 +29,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from pcprice import analysis, dospara, games, mouse, pckoubou
+from pcprice import analysis, dospara, games, master, mouse, pckoubou
 from pcprice.common import DESK, FIELDS, NOTE
 
 JST = timezone(timedelta(hours=9))
@@ -337,6 +337,8 @@ def main():
     if ai:
         save(f"{DATA}/ai_analysis.json", ai)
     save(f"{DATA}/status.json", status)
+    mst = master.update(load(f"{DATA}/master.json", {}), uniq, today)
+    save(f"{DATA}/master.json", mst)
 
     info = [["取得日時", started.strftime("%Y-%m-%d %H:%M") + " JST"]]
     info += [[s["maker"], f"{s['state']}　デスクトップ {s['desk']}件 / ノート {s['note']}件"] for s in status]
@@ -347,6 +349,7 @@ def main():
     write_xlsx(f"{OUT}/pc_price_{started:%Y%m%d_%H%M}.xlsx", uniq, info)
     pk_cols = [f for f in FIELDS if f[0] not in ("maker", "url")]
     write_xlsx(f"{OUT}/pckoubou_pc_latest.xlsx", [r for r in uniq if r["maker"] == pckoubou.MAKER], info, pk_cols)
+    master.write_xlsx(f"{OUT}/model_master.xlsx", mst, today)
 
     today_changes = [c for c in changes if c["date"] == today]
     lines = [f"## PC価格調査 {started:%Y-%m-%d %H:%M} JST", ""]
