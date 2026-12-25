@@ -16,7 +16,8 @@ def parse_grid(html_text: str) -> list[dict]:
     out = []
     for chunk in html_text.split(TILE)[1:]:
         pid = chunk.split('"', 1)[0]
-        href = re.search(r'href="(/TC\d+/MC[^"]+\.html)"', chunk)
+        # 商品URLは /TC30/MC12345.html のほか、カテゴリなしの /MC12345.html もある（クリエイター向け等）
+        href = re.search(r'href="((?:/TC\d+)?/MC\d+\.html)"', chunk)
         name = re.search(r'product__name__text">\s*(?:<a[^>]*>)?(.*?)</', chunk, flags=re.S)
         price = re.search(r'product__number">([\d,]+)<', chunk)
         spec = {clean(k): clean(v) for k, v in re.findall(
