@@ -8,7 +8,9 @@ from .common import DESK, NOTE, Http, clean, finish, gb, mem_type, none_if_dash,
 
 MAKER = "ドスパラ"
 BASE = "https://www.dospara.co.jp"
-GRID = BASE + "/on/demandware.store/Sites-dospara-Site/ja_JP/Search-UpdateGrid?cgid=pc&start={start}&sz=60"
+GRID = BASE + "/on/demandware.store/Sites-dospara-Site/ja_JP/Search-UpdateGrid?cgid={cgid}&start={start}&sz=60"
+# PCの一覧は「pc」と「TC60（全モデル）」の2系統あり、どちらにも片方にしか無いモデルがある（当日出荷モデル等）ため両方を合わせる
+CGIDS = ("pc", "TC60")
 TILE = '<div class="product p-products-all-item-product" data-pid="'
 
 
@@ -16,7 +18,8 @@ def parse_grid(html_text: str) -> list[dict]:
     out = []
     for chunk in html_text.split(TILE)[1:]:
         pid = chunk.split('"', 1)[0]
-        href = re.search(r'href="(/TC\d+/MC[^"]+\.html)"', chunk)
+        # 商品URLは /TC30/MC12345.html のほか、カテゴリなしの /MC12345.html もある（クリエイター向け等）
+        href = re.search(r'href="((?:/TC\d+)?/MC\d+\.html)"', chunk)
         name = re.search(r'product__name__text">\s*(?:<a[^>]*>)?(.*?)</', chunk, flags=re.S)
         price = re.search(r'product__number">([\d,]+)<', chunk)
         spec = {clean(k): clean(v) for k, v in re.findall(
@@ -57,16 +60,20 @@ def parse_detail(html_text: str) -> dict:
 
 def collect(cache: dict, today: str, log=print, max_detail: int = 1500) -> tuple[list, dict, list]:
     http = Http(wait=0.5)
-    tiles, seen, start = [], set(), 0
-    while start < 6000:
-        page = parse_grid(http.get(GRID.format(start=start)))
-        new = [t for t in page if t["id"] not in seen]
-        if not new:
-            break
-        for t in new:
-            seen.add(t["id"])
-        tiles += new
-        start += 60
+    tiles, seen = [], set()
+    for cgid in CGIDS:
+        start, page_seen = 0, set()
+        while start < 6000:
+            page = parse_grid(http.get(GRID.format(cgid=cgid, start=start)))
+            fresh = [t for t in page if t["id"] not in page_seen]
+            if not fresh:
+                break
+            for t in fresh:
+                page_seen.add(t["id"])
+                if t["id"] not in seen:
+                    seen.add(t["id"])
+                    tiles.append(t)
+            start += 60
     warnings = []
 
     # 詳細（クーラー・電源・メモリ規格・区分）は新規分だけ取得し、30日ごとに少しずつ更新
